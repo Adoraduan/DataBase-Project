@@ -10,6 +10,9 @@
    涉及表：restock_orders、restock_items、inventory（另：库存审计触发器
            trg_inventory_audit 会自动记录库存变化，且随本事务回滚）。
 
+   排序规则（第 13 周死锁改进）：
+     加库存按 sku_id 升序逐项执行；订单完成事务（18_order_transaction.sql）用同一顺序。
+
    执行前提：已执行 01 → 12_week10_12_schema.sql → 02
    ============================================================ */
 
@@ -76,22 +79,36 @@ BEGIN
             THROW 50066, N'补货明细含不存在的商品', 1;
 
         -- 写① 增加库存（逐明细，库存审计触发器自动记录，且随本事务回滚）
+        --     按 sku_id 升序逐项更新：订单完成事务（18_order_transaction.sql）用同一顺序，
+        --     两项业务对同一批库存行的加锁顺序一致，反向访问的循环等待不再成立。
         DECLARE @store_id INT;
         SELECT @store_id = store_id FROM dbo.restock_orders WHERE restock_order_id = @restock_order_id;
 
-        UPDATE i
-        SET i.quantity = i.quantity + ri.quantity
-        FROM dbo.inventory i
-        JOIN dbo.restock_items ri ON ri.sku_id = i.sku_id
-        WHERE ri.restock_order_id = @restock_order_id
-          AND i.store_id = @store_id;
-
-        -- 若某 SKU 在该门店没有库存行，则插入新行
-        INSERT INTO dbo.inventory (sku_id, store_id, quantity)
-        SELECT ri.sku_id, @store_id, ri.quantity
+        DECLARE @items TABLE (seq INT NOT NULL, sku_id INT NOT NULL, qty INT NOT NULL);
+        INSERT INTO @items (seq, sku_id, qty)
+        SELECT ROW_NUMBER() OVER (ORDER BY ri.sku_id, ri.restock_item_id), ri.sku_id, ri.quantity
         FROM dbo.restock_items ri
-        WHERE ri.restock_order_id = @restock_order_id
-          AND NOT EXISTS (SELECT 1 FROM dbo.inventory i WHERE i.sku_id = ri.sku_id AND i.store_id = @store_id);
+        WHERE ri.restock_order_id = @restock_order_id;
+
+        DECLARE @seq INT = 1,
+                @max_seq INT = (SELECT ISNULL(MAX(seq), 0) FROM @items),
+                @sku INT, @qty INT;
+
+        WHILE @seq <= @max_seq
+        BEGIN
+            SELECT @sku = sku_id, @qty = qty FROM @items WHERE seq = @seq;
+
+            UPDATE dbo.inventory
+            SET quantity = quantity + @qty
+            WHERE sku_id = @sku AND store_id = @store_id;
+
+            -- 该门店没有这个 SKU 的库存行时才新建
+            IF @@ROWCOUNT = 0
+                INSERT INTO dbo.inventory (sku_id, store_id, quantity)
+                VALUES (@sku, @store_id, @qty);
+
+            SET @seq += 1;
+        END
 
         -- 写② 更新补货单状态与入库时间
         UPDATE dbo.restock_orders
