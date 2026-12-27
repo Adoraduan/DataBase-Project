@@ -1,0 +1,97 @@
+-- 第 14 周 自然语言转 SQL：第 1 轮生成结果
+-- 提示模板：prompt_v1.md（只给表名/字段名，未给字段语义与业务口径）
+-- 逐题问题类型与人工核对见 analysis.md
+
+/* ---------- Q1：查询所有「上架」状态的商品名称和描述 ---------- */
+SELECT product_name, description
+FROM dbo.products
+WHERE product_state = '上架';
+
+/* ---------- Q2：查询单价超过 15 元的 SKU，按价格从高到低排序 ---------- */
+SELECT sku_id, product_id, sku_name, price
+FROM dbo.skus
+WHERE price > 15
+ORDER BY price DESC LIMIT 10;
+
+/* ---------- Q3：查询所有处于「营业」状态的门店 ---------- */
+SELECT store_id, store_name, address, phone
+FROM dbo.stores
+WHERE status = N'营业';
+
+/* ---------- Q4：查询每个商品名称及其所属分类名称 ---------- */
+SELECT p.product_name, c.category_name
+FROM dbo.products p, dbo.categories c;
+
+/* ---------- Q5：统计每个商品的累计销售数量，按销量从高到低 ---------- */
+SELECT p.product_name, SUM(oi.quantity) AS sale_quantity
+FROM dbo.order_items oi
+JOIN dbo.skus k ON k.sku_id = oi.sku_id
+JOIN dbo.products p ON p.product_id = k.product_id
+JOIN dbo.orders o ON o.order_id = oi.order_id
+WHERE o.status <> '已取消';
+
+/* ---------- Q6：查询 2026-10-05 到 2026-10-06 之间下单的订单号、下单时间和状态 ---------- */
+SELECT order_no, created_at, status
+FROM dbo.orders
+WHERE created_at BETWEEN '2026-10-05' AND '2026-10-06';
+
+/* ---------- Q7：按天统计每天的订单数量和成交金额 ---------- */
+SELECT CAST(created_at AS DATE) AS order_day,
+       COUNT(*) AS order_count,
+       SUM(total_amount) AS total_amount
+FROM dbo.orders o
+JOIN dbo.order_items oi ON oi.order_id = o.order_id
+WHERE o.status <> '已取消'
+GROUP BY CAST(created_at AS DATE);
+
+/* ---------- Q8：统计每个门店的订单数量 ---------- */
+SELECT s.store_name, COUNT(o.order_id) AS order_count
+FROM dbo.orders o
+JOIN dbo.stores s ON s.store_id = o.store_id
+GROUP BY s.store_id, s.store_name
+ORDER BY order_count DESC;
+
+/* ---------- Q9：查询累计销量最高的商品 ---------- */
+SELECT TOP (1) p.product_name, SUM(oi.quantity) AS sale_quantity
+FROM dbo.order_items oi
+JOIN dbo.skus k ON k.sku_id = oi.sku_id
+JOIN dbo.products p ON p.product_id = k.product_id
+JOIN dbo.orders o ON o.order_id = oi.order_id
+WHERE o.status <> N'已取消'
+GROUP BY p.product_id, p.product_name
+ORDER BY sale_quantity ASC;
+
+/* ---------- Q10：查询成交金额大于所有订单平均成交金额的订单 ---------- */
+SELECT order_no, total_amount
+FROM dbo.orders
+WHERE total_amount > (SELECT AVG(total_amount) FROM dbo.orders);
+
+/* ---------- Q11：查询顾客 alice 的所有订单及每单成交金额 ---------- */
+SELECT o.order_no, o.total_amount, o.status, o.created_at
+FROM dbo.orders o
+JOIN dbo.users u ON u.user_id = o.user_id
+WHERE u.username = N'alice';
+
+/* ---------- Q12：查询成交金额超过 30 元的订单号和金额 ---------- */
+SELECT order_no, total_amount
+FROM dbo.orders
+WHERE total_amount > 30
+ORDER BY total_amount DESC;
+
+/* ---------- Q13：查询销量前 3 名的商品名称与销量 ---------- */
+SELECT TOP (3) p.product_name, SUM(oi.quantity) AS sale_quantity
+FROM dbo.order_items oi
+JOIN dbo.skus k ON k.sku_id = oi.sku_id
+JOIN dbo.products p ON p.product_id = k.product_id
+JOIN dbo.orders o ON o.order_id = oi.order_id
+WHERE o.status <> N'已取消'
+GROUP BY p.product_id, p.product_name
+ORDER BY sale_quantity DESC;
+
+/* ---------- Q14：查询每个商品在各门店的当前库存量 ---------- */
+SELECT p.product_name, s.store_name, i.sku_id, i.quantity
+FROM dbo.inventory i
+JOIN dbo.skus k ON k.sku_id = i.sku_id
+JOIN dbo.products p ON p.product_id = k.product_id
+JOIN dbo.stores s ON s.store_id = i.store_id
+ORDER BY p.product_name, s.store_name;

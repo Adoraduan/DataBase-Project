@@ -1,7 +1,8 @@
 # 校园咖啡店线上点单自取系统（数据库课程项目）
 
-> 数据库系统原理实验 · **v1.0**（第 1—9 周）：数据库原型 + Web 应用。
-> v0.1（第 1—4 周）完成建库、装载、增删改查、视图、完整性与授权；第 5—6 周完成 ER、函数依赖与规范化、迁移与回归；第 7—9 周在 v1.0 库上做出分层 Web 应用。
+> 数据库系统原理实验 · **v3.0**（第 1—17 周全学期）。
+> v0.1（第 1—4 周）建库、装载、增删改查、视图、完整性与授权；第 5—6 周 ER、函数依赖与规范化、迁移与回归；第 7—9 周分层 Web 应用（v1.0）。
+> 第 10—13 周（v2.0）存储过程/函数/触发器/窗口/递归/事务/并发；第 14—17 周（v3.0）自然语言转 SQL、销量数据集、线性回归预测与预测驱动补货闭环。
 
 ## 项目范围
 
@@ -52,8 +53,13 @@ DataBase-Project/
 ├── app/                 Flask 应用（web/ services/ dal/ templates/ static/）
 ├── tests/               pytest 集成测试
 ├── run.py requirements.txt .env.example
-├── ai_log/              v0.1、v1.0 的 AI 使用记录
-├── 阶段报告/            v0.1、v1.0 的阶段报告
+├── ai_log/              v0.1、v1.0、v2.0、v3.0 的 AI 使用记录
+├── 阶段报告/            v0.1、v1.0、v2.0、v3.0 的阶段报告
+├── 12—22                第 10—17 周结构扩展/存储过程/函数/触发器/窗口/递归/事务/数据集/预测/补货
+├── week13并发/          第 13 周 并发控制实验脚本（00_init~06_cleanup）
+├── week14_nl2sql/       第 14 周 自然语言转 SQL（模式上下文/问题/提示/脚本/两轮 SQL/分析）
+├── week15/ week16/      第 15 周 数据集、第 16 周 预测脚本与 CSV
+├── week13：并发控制.md 等  第 13—17 周各周报告
 └── README/分工表
 ```
 
@@ -80,8 +86,17 @@ DataBase-Project/
 | `run.py`、`requirements.txt`、`.env.example` | 应用入口、依赖、连接配置模板 |
 | `week7-9/截图/` | 应用流程与测试截图（验收证据） |
 | `验证结果截图/` | v0.1 阶段的验证截图 |
-| `ai_log/` | v0.1、v1.0 的 AI 使用记录 |
-| `阶段报告/` | v0.1、v1.0 的阶段报告 |
+| `12_week10_12_schema.sql` | 第 10—12 周结构扩展（新增 4 表、加列） |
+| `13_procedure.sql`~`19_restock_transaction.sql` | 第 10—12 周存储过程/函数/触发器/窗口/递归/订单事务/补货事务 |
+| `week13并发/` | 第 13 周并发控制实验（锁等待/脏读/不可重复读/死锁/业务回归/清理） |
+| `week14_nl2sql/` | 第 14 周自然语言转 SQL（模式上下文、问题、提示模板、调用脚本、两轮 SQL、分析） |
+| `20_sales_dataset.sql` | 第 15 周 90 天合成订单 + `sales_daily`/`sales_calendar` |
+| `21_prediction_schema.sql` | 第 16 周 `prediction_run`/`prediction_result` 表 |
+| `week15/`、`week16/` | 第 15 周数据生成/导出与 CSV、第 16 周 `train_predict.py` 与评估结果 |
+| `22_restock_from_prediction.sql` | 第 17 周预测驱动补货事务 + `restock_feedback` |
+| `week13：并发控制.md` 等 | 第 13—17 周各周报告 |
+| `ai_log/` | v0.1、v1.0、v2.0、v3.0 的 AI 使用记录 |
+| `阶段报告/` | v0.1、v1.0、v2.0、v3.0 的阶段报告 |
 | `README.md`、`组内分工表.md` | 提交文档 |
 
 ## 数据库准备
@@ -208,6 +223,14 @@ python -m pytest tests -q
 - 第 5 周：[`week5.ER/ER图.md`](week5.ER/ER图.md)
 - 第 6 周：[`week6.关系属性码分析.md`](week6.关系属性码分析.md)、[`week6.v0.1基线/README.md`](week6.v0.1基线/README.md)
 - 第 7—9 周：[`week7-9：Web应用开发.md`](week7-9：Web应用开发.md)
+- 第 10 周：[`week10：存储过程与函数.md`](week10：存储过程与函数.md)
+- 第 11 周：[`week11：触发器与窗口函数.md`](week11：触发器与窗口函数.md)
+- 第 12 周：[`week12：递归查询与业务事务.md`](week12：递归查询与业务事务.md)、[`week10-12：人工测试流程.md`](week10-12：人工测试流程.md)
+- 第 13 周：[`week13：并发控制.md`](week13：并发控制.md)、[`week13并发/README.md`](week13并发/README.md)
+- 第 14 周：[`week14：自然语言转SQL.md`](week14：自然语言转SQL.md)、[`week14_nl2sql/analysis.md`](week14_nl2sql/analysis.md)
+- 第 15 周：[`week15：销量数据集构造.md`](week15：销量数据集构造.md)、[`week15/data_description.md`](week15/data_description.md)
+- 第 16 周：[`week16：简单线性回归预测.md`](week16：简单线性回归预测.md)
+- 第 17 周：[`week17：预测驱动的补货闭环.md`](week17：预测驱动的补货闭环.md)、[`阶段报告/v3.0_第14-17周.md`](阶段报告/v3.0_第14-17周.md)
 
 ## 常见问题
 
