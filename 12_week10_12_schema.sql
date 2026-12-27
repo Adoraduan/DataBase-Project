@@ -27,6 +27,7 @@
        → 14_function.sql → 13_procedure.sql                       （第 10 周，先建函数，折扣过程依赖）
        → 15_trigger.sql / 16_window_query.sql                     （第 11 周）
        → 17_recursive_query.sql / 18_order_transaction.sql / 19_restock_transaction.sql （第 12 周）
+       → 20_concurrency_init.sql 起（第 13 周并发实验，双会话执行，见 week13：并发控制.md）
    ============================================================ */
 
 USE CampusCoffee;
